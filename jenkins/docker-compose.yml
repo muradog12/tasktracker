@@ -1,0 +1,34 @@
+# Jenkins в Docker для локальной лаборатории (на AWS-этапе переедет на EC2).
+#
+# Запуск (из папки jenkins/):
+#   docker compose up -d --build     — собрать образ и запустить Jenkins
+#   docker compose logs -f jenkins   — логи (там же пароль для первого входа)
+#   docker compose down              — остановить (настройки и джобы сохранятся)
+#   docker compose down -v           — остановить и удалить ВСЁ (jenkins_home)
+#
+# UI: http://localhost:8080
+services:
+  jenkins:
+    build: .
+    image: tasktracker-jenkins:local
+    container_name: jenkins
+    # ⚠️ Упрощение только для локальной лаборатории: запускаем от root.
+    # Сокет Docker Desktop внутри контейнера принадлежит root, и обычный
+    # пользователь jenkins не может к нему подключиться. Доступ к docker.sock
+    # и так равен root-доступу к Docker-хосту, поэтому для локальной машины
+    # это приемлемо. На EC2 сделаем правильно: пользователь jenkins в группе docker,
+    # отдельные агенты для сборок.
+    user: root
+    ports:
+      - "8080:8080"   # веб-интерфейс
+    volumes:
+      # Всё состояние Jenkins (настройки, джобы, история сборок, плагины)
+      # хранится в named volume и переживает пересоздание контейнера.
+      - jenkins_home:/var/jenkins_home
+      # Даём контейнеру доступ к Docker daemon'у хоста: `docker` внутри
+      # Jenkins управляет тем же Docker, что и `docker` в твоём терминале.
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: unless-stopped
+
+volumes:
+  jenkins_home:
