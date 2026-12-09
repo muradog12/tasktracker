@@ -1,0 +1,27 @@
+# Локальная база PostgreSQL для разработки.
+# Само приложение пока запускаем на хосте; контейнеризацию добавим в Stage 2.
+#
+#   docker compose up -d     — поднять базу в фоне
+#   docker compose ps        — проверить статус (должно быть "healthy")
+#   docker compose down      — остановить (данные сохранятся в volume)
+#   docker compose down -v   — остановить и удалить данные
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: tasktracker-db
+    environment:
+      POSTGRES_USER: tasktracker
+      POSTGRES_PASSWORD: tasktracker   # только для локальной разработки!
+      POSTGRES_DB: tasktracker
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tasktracker -d tasktracker"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:
