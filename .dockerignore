@@ -1,0 +1,34 @@
+# Что НЕ отправлять в Docker при сборке (build context).
+# Меньше контекст → быстрее сборка, и секреты/мусор не попадут в образ.
+
+# Git и CI
+.git
+.gitignore
+Jenkinsfile
+jenkins/
+scripts/
+
+# Python-мусор и локальное окружение
+.venv/
+venv/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+reports/
+
+# Секреты и локальные настройки — никогда не должны попасть в образ
+.env
+.env.*
+
+# Docker-файлы самих себя в образе не нужны
+Dockerfile
+.dockerignore
+docker-compose*.yml
+
+# Документация, IDE, macOS
+*.md
+.idea/
+.vscode/
+.DS_Store

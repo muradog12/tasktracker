@@ -1,10 +1,13 @@
-# Локальная база PostgreSQL для разработки.
-# Само приложение пока запускаем на хосте; контейнеризацию добавим в Stage 2.
+# Локальное окружение: PostgreSQL + само приложение в контейнерах.
 #
-#   docker compose up -d     — поднять базу в фоне
-#   docker compose ps        — проверить статус (должно быть "healthy")
-#   docker compose down      — остановить (данные сохранятся в volume)
-#   docker compose down -v   — остановить и удалить данные
+#   docker compose up -d --build   — собрать образ приложения и поднять всё в фоне
+#   docker compose ps              — статус (оба сервиса должны стать "healthy")
+#   docker compose logs -f app     — смотреть логи приложения
+#   docker compose down            — остановить (данные БД сохранятся в volume)
+#   docker compose down -v         — остановить и удалить данные
+#
+# Только база (для разработки через venv + flask --debug, как в Stage 1):
+#   docker compose up -d db
 services:
   db:
     image: postgres:16-alpine
@@ -22,6 +25,29 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  app:
+    # Собрать образ из Dockerfile в текущей папке (стадия по умолчанию — runtime).
+    build:
+      context: .
+      args:
+        APP_VERSION: local
+    image: tasktracker:local
+    container_name: tasktracker-app
+    environment:
+      # Хост "db" — это имя сервиса выше. Compose создаёт общую сеть, и внутри
+      # неё контейнеры находят друг друга по именам сервисов (встроенный DNS).
+      # localhost здесь НЕ сработает: внутри контейнера localhost — это сам контейнер.
+      DATABASE_URL: postgresql+psycopg://tasktracker:tasktracker@db:5432/tasktracker
+      LOG_LEVEL: INFO
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        # Ждать не просто запуска контейнера db, а пока его healthcheck станет
+        # healthy (Postgres реально принимает подключения).
+        condition: service_healthy
+    restart: unless-stopped
 
 volumes:
   pgdata:

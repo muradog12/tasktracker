@@ -1,0 +1,17 @@
+# Плагины Jenkins, которые ставятся при сборке образа (jenkins-plugin-cli).
+# Формат: <id плагина>[:<версия>]. Без версии — последняя совместимая.
+# Зависимости плагинов подтягиваются автоматически.
+
+# Pipeline: Jenkinsfile, declarative-синтаксис, stage/steps и т.д.
+workflow-aggregator
+# Клонирование git-репозиториев (Pipeline script from SCM, pollSCM)
+git
+# Наглядный вид стадий пайплайна в UI
+pipeline-stage-view
+pipeline-graph-view
+# Публикация результатов тестов (JUnit XML от pytest)
+junit
+# Время у каждой строки лога
+timestamper
+# Секреты (логин/пароль Docker Hub) в пайплайне через withCredentials
+credentials-binding
